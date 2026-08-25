@@ -26,16 +26,16 @@ def get_max_reminder_in_minutes(raw_event):
     return(max_minutes_before)
 
 video_links_reg_exs = [
-    "(https://[a-zA-Z0-9-]*[\.]*zoom\.us/j/[a-zA-Z0-9-_\.&?=/]*)", # Zoom
-    "Click here to join the meeting<(https://teams.microsoft.com/l/meetup-join/.*)>", # Teams  
-    "(https://teams.microsoft.com/l/meetup-join/[a-zA-Z0-9-%_./?=]*)", # Teams 
-    "(https://.*.teams.microsoft.us/l/meetup-join/[a-zA-Z0-9-%_./?=]*)", # GOV/DOD Teams 
-    "(https://[a-zA-Z0-9-]*\.webex\.com/[a-zA-Z0-9-]*/j\.php\?MTID=[a-zA-Z0-9-]*)", # Webex
-    "(https://[a-zA-Z0-9-]*\.webex\.com/meet/[a-zA-Z0-9-\.]*)", # https://rbcteams.webex.com/meet/julian.sequeira
-    "(https://[a-zA-Z0-9-]*\.webex\.com/join/[a-zA-Z0-9-\.]*)", # https://rbcteams.webex.com/join/j
-    "(https://chime.aws/[0-9]*)", # AWS Chimes
-    "(https://meet.google.com/[a-z-]+)", # Google Meet
-    "(https://app.gather.town/app/[a-zA-Z0-9-%_./?=]*)" # Gather
+    r"(https://[a-zA-Z0-9-]*[\.]*zoom\.us/j/[a-zA-Z0-9-_\.&?=/]*)", # Zoom
+    r"Click here to join the meeting<(https://teams.microsoft.com/l/meetup-join/.*)>", # Teams
+    r"(https://teams.microsoft.com/l/meetup-join/[a-zA-Z0-9-%_./?=]*)", # Teams
+    r"(https://.*.teams.microsoft.us/l/meetup-join/[a-zA-Z0-9-%_./?=]*)", # GOV/DOD Teams
+    r"(https://[a-zA-Z0-9-]*\.webex\.com/[a-zA-Z0-9-]*/j\.php\?MTID=[a-zA-Z0-9-]*)", # Webex
+    r"(https://[a-zA-Z0-9-]*\.webex\.com/meet/[a-zA-Z0-9-\.]*)", # https://rbcteams.webex.com/meet/julian.sequeira
+    r"(https://[a-zA-Z0-9-]*\.webex\.com/join/[a-zA-Z0-9-\.]*)", # https://rbcteams.webex.com/join/j
+    r"(https://chime.aws/[0-9]*)", # AWS Chimes
+    r"(https://meet.google.com/[a-z-]+)", # Google Meet
+    r"(https://app.gather.town/app/[a-zA-Z0-9-%_./?=]*)" # Gather
 ]
 
 def look_for_video_link_in_string(text):
