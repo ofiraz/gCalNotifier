@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPushButton, QHBoxLayout, QRadioButton
+from PyQt6.QtWidgets import QAbstractItemView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPushButton, QHBoxLayout, QRadioButton
 
 class TableWindow(QWidget):
     def __init__(self, globals, show_events_table_object):
@@ -15,13 +15,13 @@ class TableWindow(QWidget):
         self.table_widget = QTableWidget(0, self.number_of_columns_in_table)
 
         # Make the QTableWidget read-only
-        self.table_widget.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table_widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 
         # Set the selection behavior to select entire rows
-        self.table_widget.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table_widget.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 
         # Prevent muliple selection
-        self.table_widget.setSelectionMode(QTableWidget.SingleSelection)
+        self.table_widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
 
         # Set the table headers
         self.table_widget.setHorizontalHeaderLabels(self.show_events_table_object.table_header)

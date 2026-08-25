@@ -27,4 +27,4 @@ if __name__ == "__main__":
 
     sys_tray = app_system_tray(g_globals)
 
-    g_globals.app.exec_()
+    g_globals.app.exec()

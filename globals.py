@@ -16,11 +16,11 @@ from google_calendar_utilities import (
 
 from per_event_setting_db import Per_Event_Setting_DB
 
-from PyQt5.QtWidgets import (
+from PyQt6.QtWidgets import (
     QApplication
 )
 
-from PyQt5.QtCore import QEvent
+from PyQt6.QtCore import QEvent
 
 # macOS Cocoa bridge
 from Cocoa import NSApplication, NSMenu, NSMenuItem, NSObject
@@ -28,7 +28,7 @@ import objc
 
 from table_window import Show_Snoozed_Events_Table_Window, Show_Dismissed_Events_Table_Window
 
-sys.path.insert(1, '/Users/ofir_1/git/personal/pyqt-realtime-log-widget')
+sys.path.insert(1, '/Users/ofir_1/git/personal/pyqt-realtime-log-widget-pyqt6')
 from pyqt_realtime_log_widget import LogWidget
 
 class DockMenuHandler(NSObject):
@@ -113,7 +113,7 @@ class MyApp(QApplication):
         self.globals = globals
 
     def event(self, e):
-        if e.type() == QEvent.ApplicationActivate:
+        if e.type() == QEvent.Type.ApplicationActivate:
             # Show the window only when dock icon is clicked
             if (self.globals.multiple_events_window != None) and (not self.globals.multiple_events_window.isVisible()):
                 self.globals.multiple_events_window.show_window()

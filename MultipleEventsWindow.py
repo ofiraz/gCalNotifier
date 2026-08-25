@@ -1,6 +1,7 @@
-from PyQt5.QtWidgets import QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout, QWidget, QPushButton, QLabel, QTabWidget, QTextBrowser, QMessageBox, QMenu, QAction, QWidgetAction #, QDesktopWidget
-from PyQt5 import (QtCore, QtGui)
-from PyQt5.QtCore import Qt, QPoint
+from PyQt6.QtWidgets import QAbstractItemView, QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout, QWidget, QPushButton, QLabel, QTabWidget, QTextBrowser, QMessageBox, QMenu, QWidgetAction
+from PyQt6.QtGui import QAction
+from PyQt6 import (QtCore, QtGui)
+from PyQt6.QtCore import Qt, QPoint
 
 import subprocess
 from datetime_utils import get_now_datetime
@@ -218,13 +219,13 @@ class MultipleEventsTable(QWidget):
         self.last_icon_bounce_time = datetime.datetime.now()
 
         # Make the QTableWidget read-only
-        self.table_widget.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table_widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 
         # Set the selection behavior to select entire rows
-        self.table_widget.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table_widget.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 
         # Prevent muliple selection
-        self.table_widget.setSelectionMode(QTableWidget.SingleSelection)
+        self.table_widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
 
         # Hide the column headers (horizontal headers)
         self.table_widget.horizontalHeader().setVisible(False)
@@ -233,7 +234,7 @@ class MultipleEventsTable(QWidget):
         self.table_widget.verticalHeader().setVisible(False)
 
         # Enable custom context menu
-        self.table_widget.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table_widget.customContextMenuRequested.connect(self.show_context_menu)
 
         self.main_layout = QVBoxLayout()
@@ -467,14 +468,14 @@ class MultipleEventsTable(QWidget):
     def ask_for_confirmation_for_dismiss(self, event_name):
         # Create a QMessageBox
         reply = QMessageBox.question(
-            self, 
-            "Confirmation", 
+            self,
+            "Confirmation",
             "Are you sure you want to dismiss '" + event_name + "'?",
-            QMessageBox.Yes | QMessageBox.No
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        
+
         # Handle the user's response
-        if reply == QMessageBox.Yes:
+        if reply == QMessageBox.StandardButton.Yes:
             return True
         else:
             return False
@@ -597,7 +598,7 @@ class MultipleEventsTable(QWidget):
         if (size_button_according_to_text):
             # Calculate the width needed to fit the text
             font_metrics = new_button.fontMetrics()
-            text_width = font_metrics.width(new_button.text())
+            text_width = font_metrics.horizontalAdvance(new_button.text())
 
             # Add some padding to make it look better
             padding = 30
@@ -939,7 +940,7 @@ class MultipleEventsTable(QWidget):
             # menu.addAction(action1)
             # menu.addAction(action2)
 
-            menu.exec_(self.table_widget.viewport().mapToGlobal(pos))
+            menu.exec(self.table_widget.viewport().mapToGlobal(pos))
 
     def toggle_option(self, option_name, toggle_on, event_name):
         self.globals.logger.debug(f"Turn {option_name} to {toggle_on} for {event_name}")

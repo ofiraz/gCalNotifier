@@ -1,5 +1,5 @@
 from PIL import Image, ImageFont, ImageDraw
-from PyQt5 import QtGui
+from PyQt6 import QtGui
 import subprocess
 
 from AppKit import NSApplication, NSApplicationActivationPolicyRegular
