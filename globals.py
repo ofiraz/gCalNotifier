@@ -28,9 +28,6 @@ import objc
 
 from table_window import Show_Snoozed_Events_Table_Window, Show_Dismissed_Events_Table_Window
 
-sys.path.insert(1, '/Users/ofir_1/git/personal/pyqt-realtime-log-widget-pyqt6')
-from pyqt_realtime_log_widget import LogWidget
-
 class DockMenuHandler(NSObject):
     """Objective-C class that owns the Dock menu actions"""
 
@@ -51,11 +48,6 @@ class DockMenuHandler(NSObject):
     @objc.IBAction
     def displayDismissedEvents_(self, sender):
         self.globals.display_dismissed_events()
-
-    # Logs
-    @objc.IBAction
-    def displayLogs_(self, sender):
-        self.globals.open_logs_window()
 
     # Reset
     @objc.IBAction
@@ -86,12 +78,6 @@ class DockMenuHandler(NSObject):
             menu,
             "Display dismissed events", 
             "displayDismissedEvents:")
-
-        # Logs
-        self.add_menu_item(
-            menu,
-            "Logs", 
-            "displayLogs:")
 
         # Reset
         self.add_menu_item(
@@ -172,23 +158,6 @@ class app_globals:
         self.show_dismissed_events_window = Show_Dismissed_Events_Table_Window(self, self.get_events_object)
 
         self.show_dismissed_events_window.open_window_with_events()
-
-    def open_logs_window(self): 
-        self.logs_window = LogWidget(warn_before_close=False)
-
-        filename = "/Users/ofir_1/git/personal/gCalNotifier/EventsLog.log"
-        comm = "tail -n 1000 -f " + filename
-
-        self.logs_window.setCommand(comm)
-
-        self.logs_window.setWindowTitle("Logs")
-
-        self.logs_window.setFixedWidth(730 + 100)
-        self.logs_window.setFixedHeight(650 + 100)
-
-        self.logs_window.show()
-        self.logs_window.activateWindow()
-        self.logs_window.raise_()
 
     def clear_dismissed_and_snoozed(self):      
         self.events_logger.debug("Clearing dismissed and snoozed")
