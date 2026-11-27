@@ -1,13 +1,11 @@
 {
     "google accounts": 
     [
-        {"account name" : "ofir@anjuna.io"},
         {
             "account name" : "ofiraz@gmail.com",
             "additional calenadars":
                 [
-                    "Family",
-                    "YGW 7/8 Nate"
+                    "Family"
                 ]
         }
     ],
