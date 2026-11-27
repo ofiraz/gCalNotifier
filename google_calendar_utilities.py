@@ -125,7 +125,8 @@ Networking_excTypes = {
     "TransportError",
     "SSLCertVerificationError",
     "SSLEOFError",
-    "ConnectionRefusedError"
+    "ConnectionRefusedError",
+    "BrokenPipeError"
 }
 
 Networking_OSError_excMesg = {
