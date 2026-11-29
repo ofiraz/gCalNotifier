@@ -29,9 +29,9 @@ class Events_Collection:
 
     # Based on the discussion here https://stackoverflow.com/questions/16740104/python-lock-with-statement-and-timeout
     def lock_with_timeout(self):
-        time_before_lock = time.time()
+        time_before_lock = time.monotonic()
         res = self.c_lock.acquire(timeout=LOCK_TIMEOUT)
-        time_after_lock = time.time()
+        time_after_lock = time.monotonic()
         
         if (res):
             # The lock was aquired
