@@ -3,6 +3,9 @@ import os
 
 DB_FILE_NAME = "per_event_setting_db.json"
 
+# Setting names that are used outside of the UI
+EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE = "hide event on this machine"
+
 class Per_Event_Setting_DB():
     def load_db_file_into_memory(self):
         if not os.path.exists(DB_FILE_NAME):

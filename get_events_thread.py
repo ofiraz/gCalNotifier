@@ -67,8 +67,18 @@ class Get_Events:
         if ((now_datetime >= parsed_event.event_wakeup_time) 
             or parsed_event.is_unsnoozed_or_undismissed):
             # Event needs to be woke up
-            self.globals.events_to_present.add_event(event_key_str, parsed_event)
             self.snoozed_events.remove_event(event_key_str)
+
+            if (parsed_event.is_hidden_on_this_machine()):
+                # The event was set to be hidden after it was snoozed - dismiss it instead of presenting it
+                self.globals.events_logger.debug("Event dismissed automatically as it is hidden on this machine. For event: " + parsed_event.event_name)
+
+                parsed_event.automatically_snoozed_dismissed = True
+
+                self.dismissed_events.add_event(event_key_str, parsed_event)
+
+            else:
+                self.globals.events_to_present.add_event(event_key_str, parsed_event)
 
             # Unset the event flag in the case it was unsnoozed or undismissed
             parsed_event.is_unsnoozed_or_undismissed = False

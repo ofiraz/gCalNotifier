@@ -8,6 +8,8 @@ import re
 
 import validators
 
+from per_event_setting_db import EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE
+
 NO_POPUP_REMINDER = -1
 
 def get_max_reminder_in_minutes(raw_event):
@@ -230,7 +232,20 @@ class ParsedEvent:
         # The event needs to be notified
         return(ACTION_DISPLAY_EVENT)
 
+    def is_hidden_on_this_machine(self):
+        return self.globals.per_event_setting_db.get_event_setting(
+            self.event_name,
+            EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE,
+            False)
+
     def get_action_for_parsed_event(self):
+        if (self.is_hidden_on_this_machine()):
+            self.globals.events_logger.debug("Event dismissed automatically as it is hidden on this machine. For event: " + self.event_name)
+
+            self.automatically_snoozed_dismissed = True
+
+            return(ACTION_DISMISS_EVENT)
+
         if (self.has_self_declined):
             self.globals.events_logger.debug("Event dismissed automatically as it was declined by me. For event: " + self.event_name)
 
@@ -324,6 +339,16 @@ class ParsedEvent:
             self.end_date=datetime.datetime.strptime(end_day, '%Y-%m-%dT%H:%M:%S%z').astimezone()
 
         self.check_event_attendees()
+
+        # Check if the event was set to be hidden on this machine
+        if (self.is_hidden_on_this_machine()):
+            self.globals.events_logger.debug("Event dismissed automatically as it is hidden on this machine. For event: " + self.event_name)
+
+            self.automatically_snoozed_dismissed = True
+
+            self.event_action = ACTION_DISMISS_EVENT
+
+            return
 
         # Check if the event was not declined by the current user
         if self.has_self_declined:

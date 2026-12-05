@@ -11,6 +11,8 @@ from json_utils import nice_json
 import threading
 import re
 
+from per_event_setting_db import EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE
+
 # Setting names
 EVENT_SETTING_SHOW_OS_NOTIFICATION = "show os notification"
 EVENT_SETTING_SHOW_MISSING_VIDEO_WARNING = "show missing video link warning"
@@ -487,6 +489,42 @@ class MultipleEventsTable(QWidget):
 
                 self.remove_event(selected_row)
 
+    def hide_event_on_this_machine(self, event_name):
+        reply = QMessageBox.question(
+            self,
+            "Confirmation",
+            "Are you sure you want to hide '" + event_name + "' on this machine?\n\n"
+                "It will be dismissed automatically from now on. "
+                "To show it again, remove the '" + EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE + "' setting "
+                "from per_event_setting_db.json and restart the application.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        self.globals.logger.info("Hiding on this machine the event: " + event_name)
+
+        self.globals.per_event_setting_db.set_event_setting(
+            event_name,
+            EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE,
+            True)
+
+        # Dismiss all of the displayed events with this name - from the last row, as rows get removed
+        now_datetime = get_now_datetime()
+
+        for row in reversed(range(self.table_widget.rowCount())):
+            parsed_event = self.parsed_events[row]
+
+            if (parsed_event.event_name == event_name):
+                # Mark it as automatic, as it is dismissed due to the setting and not by a manual dismiss
+                parsed_event.automatically_snoozed_dismissed = True
+
+                if (now_datetime < parsed_event.end_date):
+                    self.globals.events_to_dismiss.add_event(parsed_event.event_key_str, parsed_event)
+
+                self.remove_event(row)
+
     def update_table_cell(self, row, column, new_value):
         item = self.table_widget.item(row, column)
         if item:
@@ -925,6 +963,12 @@ class MultipleEventsTable(QWidget):
                     EVENT_SETTING_SHOW_MISSING_VIDEO_WARNING,
                     event_display_details.show_missing_video_warning,
                     menu)
+
+            # Add an action for hiding the event on this machine
+            menu.addSeparator()
+            hide_action = QAction("Hide this event on this machine", self)
+            hide_action.triggered.connect(lambda: self.hide_event_on_this_machine(event_display_details.event_name))
+            menu.addAction(hide_action)
 
             # action1 = QAction("Option 1", self)
             # action1.triggered.connect(lambda: self.handle_action(row, "Option 1"))
