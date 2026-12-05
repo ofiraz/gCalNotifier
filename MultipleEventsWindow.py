@@ -1,4 +1,4 @@
-from PyQt6.QtWidgets import QAbstractItemView, QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout, QWidget, QPushButton, QLabel, QTabWidget, QTextBrowser, QMessageBox, QMenu, QWidgetAction
+from PyQt6.QtWidgets import QCheckBox, QAbstractItemView, QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout, QWidget, QPushButton, QLabel, QTabWidget, QTextBrowser, QMessageBox, QMenu, QWidgetAction
 from PyQt6.QtGui import QAction
 from PyQt6 import (QtCore, QtGui)
 from PyQt6.QtCore import Qt, QPoint
@@ -206,6 +206,11 @@ UPDATE_ICON_ACTIONS = {ACTION_ADD, ACTION_UPDATE, ACTION_REMOVE, ACTION_SETTING_
 
 MINUTES_BETWEEN_BOUNCE_ON_TIMER = 1
 
+# Table columns
+COLUMN_EVENT_NAME = 0
+COLUMN_TIME = 1
+COLUMN_DISMISS_CHECKBOX = 2 # Displayed as the first column
+
 class MultipleEventsTable(QWidget):
     def add_dynamic_layout(self, layout):
         self.main_layout.addLayout(layout)
@@ -218,8 +223,12 @@ class MultipleEventsTable(QWidget):
 
         self.events_lock = threading.Lock()
 
-        # Create QTableWidget with 1 row and 2 columns
-        self.table_widget = QTableWidget(0, 2)
+        # Create QTableWidget with 3 columns - event name, time, and a dismiss checkbox
+        self.table_widget = QTableWidget(0, 3)
+
+        # Show the dismiss checkbox column first
+        self.table_widget.horizontalHeader().moveSection(COLUMN_DISMISS_CHECKBOX, 0)
+        self.table_widget.setColumnWidth(COLUMN_DISMISS_CHECKBOX, 28)
         
         self.table_widget.setFixedHeight(310)
 
@@ -272,12 +281,13 @@ class MultipleEventsTable(QWidget):
         self.additional_snooze_buttons_layout = QHBoxLayout()
         self.add_dynamic_layout(self.additional_snooze_buttons_layout)
 
-        # Add the dismiss button
-        self.add_button(
+        # Add the button for dismissing all of the checked events
+        self.dismiss_checked_button = self.add_button(
             self.main_layout,
-            "Dismiss",
-            self.on_dismiss_event_pressed,
+            "Dismiss checked events",
+            self.on_dismiss_checked_events_pressed,
             size_button_according_to_text=False)
+        self.dismiss_checked_button.setEnabled(False)
         
         self.account_label = self.add_label(
             self.main_layout,
@@ -372,6 +382,10 @@ class MultipleEventsTable(QWidget):
             event_display_details = EventDisplayDetails(self.globals, parsed_event)
 
             self.table_widget.setItem(row_count, 0, QTableWidgetItem(event_display_details.event_name_to_display))
+
+            # A checkbox widget for dismissing multiple events at once (a checkable item is
+            # hardly visible with the macOS style)
+            self.add_dismiss_checkbox(row_count)
             self.table_widget.setItem(row_count, 1, QTableWidgetItem(self.get_time_until_event_start(parsed_event)))
 
             self.table_widget.resizeColumnToContents(0)
@@ -401,6 +415,8 @@ class MultipleEventsTable(QWidget):
 
         del self.parsed_events[row]
         del self.events_display_details[row]
+
+        self.update_dismiss_checked_button()
 
         self.globals.logger.debug(f"witn notification {self.num_of_notification_events} without {self.num_of_no_notification_events}")
 
@@ -470,24 +486,76 @@ class MultipleEventsTable(QWidget):
         else:
             return False
 
-    def on_dismiss_event_pressed(self):
-        # Get the index of the current selected row
-        selected_row = self.table_widget.currentRow()
+    def dismiss_event_in_row(self, row):
+        parsed_event = self.parsed_events[row]
 
-        if selected_row != -1:  # -1 means no row is selected
-            parsed_event = self.parsed_events[selected_row]
+        parsed_event.automatically_snoozed_dismissed = False
 
-            dismiss_confirmed = self.ask_for_confirmation_for_dismiss(parsed_event.event_name)
+        now_datetime = get_now_datetime()
 
-            if (dismiss_confirmed):
-                parsed_event.automatically_snoozed_dismissed = False
+        if (now_datetime < parsed_event.end_date):
+            self.globals.events_to_dismiss.add_event(parsed_event.event_key_str, parsed_event)
 
-                now_datetime = get_now_datetime()
+        self.remove_event(row)
 
-                if (now_datetime < parsed_event.end_date):
-                    self.globals.events_to_dismiss.add_event(parsed_event.event_key_str, parsed_event)
+    def add_dismiss_checkbox(self, row):
+        checkbox = QCheckBox()
+        checkbox.toggled.connect(self.update_dismiss_checked_button)
 
-                self.remove_event(selected_row)
+        # Wrap the checkbox, to center it in the cell
+        container = QWidget()
+        container_layout = QHBoxLayout(container)
+        container_layout.addWidget(checkbox)
+        container_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        container_layout.setContentsMargins(0, 0, 0, 0)
+
+        self.table_widget.setCellWidget(row, COLUMN_DISMISS_CHECKBOX, container)
+
+    def get_checked_rows(self):
+        checked_rows = []
+
+        for row in range(self.table_widget.rowCount()):
+            container = self.table_widget.cellWidget(row, COLUMN_DISMISS_CHECKBOX)
+            if (container):
+                checkbox = container.findChild(QCheckBox)
+                if (checkbox and checkbox.isChecked()):
+                    checked_rows.append(row)
+
+        return checked_rows
+
+    def update_dismiss_checked_button(self):
+        num_of_checked_rows = len(self.get_checked_rows())
+
+        if (num_of_checked_rows > 0):
+            self.dismiss_checked_button.setText("Dismiss " + str(num_of_checked_rows) + " checked events")
+            self.dismiss_checked_button.setEnabled(True)
+        else:
+            self.dismiss_checked_button.setText("Dismiss checked events")
+            self.dismiss_checked_button.setEnabled(False)
+
+    def find_row_of_event(self, event_key_str):
+        for row in range(len(self.parsed_events)):
+            if (self.parsed_events[row].event_key_str == event_key_str):
+                return row
+
+        return -1
+
+    def on_dismiss_checked_events_pressed(self):
+        # Keep the keys and not the rows - rows may be removed by the timer while a confirmation is shown
+        checked_event_keys = [self.parsed_events[row].event_key_str for row in self.get_checked_rows()]
+
+        # Ask for a confirmation per checked event
+        for event_key_str in checked_event_keys:
+            row = self.find_row_of_event(event_key_str)
+            if (row == -1):
+                # The event is no longer displayed
+                continue
+
+            if (self.ask_for_confirmation_for_dismiss(self.parsed_events[row].event_name)):
+                # Find the row again, as it may have changed while the confirmation was shown
+                row = self.find_row_of_event(event_key_str)
+                if (row != -1):
+                    self.dismiss_event_in_row(row)
 
     def hide_event_on_this_machine(self, event_name):
         reply = QMessageBox.question(
