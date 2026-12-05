@@ -13,6 +13,7 @@ import re
 
 # Setting names
 EVENT_SETTING_SHOW_OS_NOTIFICATION = "show os notification"
+EVENT_SETTING_SHOW_MISSING_VIDEO_WARNING = "show missing video link warning"
 
 class EventDisplayDetails():
     def update_snooze_times_for_event(self):
@@ -117,6 +118,7 @@ class EventDisplayDetails():
 
         self.video_label_exists = False
         self.mulitple_attendees_and_video_link_missing = False
+        self.multiple_attendees_without_video_link = False
         self.consider_standing_up = False
         self.separate_video_link_from_description = parsed_event.separate_video_link_from_description
         self.separate_video_link_from_location = parsed_event.separate_video_link_from_location
@@ -154,9 +156,17 @@ class EventDisplayDetails():
                     parsed_event.description)
 
                 if (not is_no_video_ok):
-                    # We need to show the missing video message
-                    self.mulitple_attendees_and_video_link_missing = True
-                    indicate_issues_with_the_event = True
+                    self.multiple_attendees_without_video_link = True
+
+                    # Show the missing video message, unless the user turned it off for this event
+                    self.show_missing_video_warning = self.globals.per_event_setting_db.get_event_setting(
+                        parsed_event.event_name,
+                        EVENT_SETTING_SHOW_MISSING_VIDEO_WARNING,
+                        True)
+
+                    if (self.show_missing_video_warning):
+                        self.mulitple_attendees_and_video_link_missing = True
+                        indicate_issues_with_the_event = True
 
         self.event_name = parsed_event.event_name
         self.event_name_to_display = self.event_name
@@ -187,9 +197,10 @@ ACTION_ADD = 1
 ACTION_UPDATE = 2
 ACTION_REMOVE = 3
 ACTION_TIMER = 4
+ACTION_SETTING_CHANGED = 5
 
 BOUNCE_ICON_ACTIONS = {ACTION_ADD, ACTION_UPDATE, ACTION_TIMER}
-UPDATE_ICON_ACTIONS = {ACTION_ADD, ACTION_UPDATE, ACTION_REMOVE}
+UPDATE_ICON_ACTIONS = {ACTION_ADD, ACTION_UPDATE, ACTION_REMOVE, ACTION_SETTING_CHANGED}
 
 MINUTES_BETWEEN_BOUNCE_ON_TIMER = 1
 
@@ -212,9 +223,6 @@ class MultipleEventsTable(QWidget):
 
         self.parsed_events = []
         self.events_display_details = []
-
-        self.num_of_notification_events = 0
-        self.num_of_no_notification_events = 0
 
         self.last_icon_bounce_time = datetime.datetime.now()
 
@@ -370,17 +378,6 @@ class MultipleEventsTable(QWidget):
             self.parsed_events.append(parsed_event)
             self.events_display_details.append(event_display_details)
 
-            if (event_display_details.send_os_notification):
-                self.globals.logger.debug("Added a notficagtion event")
-
-                # We should have a notification due to this event
-                self.num_of_notification_events += 1
-            else:
-                self.globals.logger.debug("Added a non notficagtion event")
-
-                # This event does not require a notification
-                self.num_of_no_notification_events += 1
-
             self.globals.logger.debug(f"witn notification {self.num_of_notification_events} without {self.num_of_no_notification_events}")
 
             if (row_count == 0):
@@ -400,19 +397,10 @@ class MultipleEventsTable(QWidget):
 
         self.table_widget.removeRow(row)
 
-        if (self.events_display_details[row].send_os_notification):
-            self.globals.logger.debug("Removed a notficagtion event")
-            # This event required a notification
-            self.num_of_notification_events -= 1
-        else:
-            self.globals.logger.debug("Removed a no notficagtion event")
-            # This event did not require a notification
-            self.num_of_no_notification_events -= 1
-
-        self.globals.logger.debug(f"witn notification {self.num_of_notification_events} without {self.num_of_no_notification_events}")
-
         del self.parsed_events[row]
         del self.events_display_details[row]
+
+        self.globals.logger.debug(f"witn notification {self.num_of_notification_events} without {self.num_of_no_notification_events}")
 
         self.visibly_reflect_events(ACTION_REMOVE)
 
@@ -929,6 +917,15 @@ class MultipleEventsTable(QWidget):
                 event_display_details.send_os_notification,
                 menu)
 
+            # Add an action for controlling the missing video link warning - relevant only for
+            # events with multiple attendees and no video link
+            if (event_display_details.multiple_attendees_without_video_link):
+                self.create_context_menu_item_for_toggle_on_off(
+                    event_display_details.event_name,
+                    EVENT_SETTING_SHOW_MISSING_VIDEO_WARNING,
+                    event_display_details.show_missing_video_warning,
+                    menu)
+
             # action1 = QAction("Option 1", self)
             # action1.triggered.connect(lambda: self.handle_action(row, "Option 1"))
             # action1.setCheckable(True)
@@ -949,6 +946,34 @@ class MultipleEventsTable(QWidget):
             event_name,
             option_name,
             toggle_on)
+
+        # Reflect the change right away in the displayed events with this name
+        self.refresh_display_details_for_event_name(event_name)
+
+        self.visibly_reflect_events(ACTION_SETTING_CHANGED)
+
+    # The icon counts are derived from the displayed events, so they always match what is shown,
+    # even after an event's display details are rebuilt with different settings
+    @property
+    def num_of_notification_events(self):
+        return sum(1 for details in self.events_display_details if details.send_os_notification)
+
+    @property
+    def num_of_no_notification_events(self):
+        return sum(1 for details in self.events_display_details if not details.send_os_notification)
+
+    def refresh_display_details_for_event_name(self, event_name):
+        with self.events_lock:
+            for row in range(self.table_widget.rowCount()):
+                if (self.events_display_details[row].event_name == event_name):
+                    event_display_details = EventDisplayDetails(self.globals, self.parsed_events[row])
+                    self.events_display_details[row] = event_display_details
+
+                    self.update_table_cell(row, 0, event_display_details.event_name_to_display)
+                    self.table_widget.resizeColumnToContents(0)
+
+                    if (self.table_widget.currentRow() == row):
+                        self.add_event_details_widgets(row)
         
     def visibly_reflect_events(self, action, pop_up_notification = False, event_text = ""):
         # Decide a continuous bounce of the icon is needed
