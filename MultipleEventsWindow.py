@@ -180,13 +180,14 @@ class EventDisplayDetails():
         if indicate_issues_with_the_event:
             self.event_name_to_display = "*** " + self.event_name_to_display
 
-        # We want to suggest standing up, if the coming event is with other people
-        self.consider_standing_up = parsed_event.num_of_attendees > 1
-
         self.send_os_notification = self.globals.per_event_setting_db.get_event_setting(
             self.event_name,
             EVENT_SETTING_SHOW_OS_NOTIFICATION,
             True)
+
+        # We want to suggest standing up, if the coming event is with other people - 
+        # unless the OS notification for the event was turned off
+        self.consider_standing_up = (parsed_event.num_of_attendees > 1) and self.send_os_notification
 
 WAKEUP_INTERVAL = 15
 
