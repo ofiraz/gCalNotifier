@@ -340,6 +340,10 @@ class ParsedEvent:
 
         self.check_event_attendees()
 
+        # Get the reminder time before any of the early returns below, as it is compared on every refresh
+        # (in has_event_changed) for all events that were not declined
+        self.minutes_before_to_notify = get_max_reminder_in_minutes(self.raw_event)
+
         # Check if the event was set to be hidden on this machine
         if (self.is_hidden_on_this_machine()):
             self.globals.events_logger.debug("Event dismissed automatically as it is hidden on this machine. For event: " + self.event_name)
@@ -360,7 +364,6 @@ class ParsedEvent:
 
             return
 
-        self.minutes_before_to_notify = get_max_reminder_in_minutes(self.raw_event)
         if (self.minutes_before_to_notify == NO_POPUP_REMINDER):
             # No notification reminders
             self.globals.events_logger.debug("Event dismissed automatically as it does not have any reminders set. For event: " + self.event_name)
