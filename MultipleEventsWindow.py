@@ -472,20 +472,23 @@ class MultipleEventsTable(QWidget):
 
             self.remove_event(selected_row)
 
-    def ask_for_confirmation_for_dismiss(self, event_name):
-        # Create a QMessageBox
-        reply = QMessageBox.question(
-            self,
+    def ask_yes_no(self, question_text):
+        # A window modal message box is shown on macOS as a sheet attached to this window,
+        # so it opens on top of the window and not elsewhere on the screen
+        message_box = QMessageBox(
+            QMessageBox.Icon.Question,
             "Confirmation",
-            "Are you sure you want to dismiss '" + event_name + "'?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
+            question_text,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            self)
+        message_box.setWindowModality(Qt.WindowModality.WindowModal)
 
-        # Handle the user's response
-        if reply == QMessageBox.StandardButton.Yes:
-            return True
-        else:
-            return False
+        reply = message_box.exec()
+
+        return reply == QMessageBox.StandardButton.Yes
+
+    def ask_for_confirmation_for_dismiss(self, event_name):
+        return self.ask_yes_no("Are you sure you want to dismiss '" + event_name + "'?")
 
     def dismiss_event_in_row(self, row):
         parsed_event = self.parsed_events[row]
@@ -559,17 +562,13 @@ class MultipleEventsTable(QWidget):
                     self.dismiss_event_in_row(row)
 
     def hide_event_on_this_machine(self, event_name):
-        reply = QMessageBox.question(
-            self,
-            "Confirmation",
+        hide_confirmed = self.ask_yes_no(
             "Are you sure you want to hide '" + event_name + "' on this machine?\n\n"
                 "It will be dismissed automatically from now on. "
                 "To show it again, remove the '" + EVENT_SETTING_HIDE_EVENT_ON_THIS_MACHINE + "' setting "
-                "from per_event_setting_db.json and restart the application.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
+                "from per_event_setting_db.json and restart the application.")
 
-        if reply != QMessageBox.StandardButton.Yes:
+        if (not hide_confirmed):
             return
 
         self.globals.logger.info("Hiding on this machine the event: " + event_name)
